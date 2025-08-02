@@ -1,16 +1,63 @@
 ---
-
+import Layout from '../layouts/Layout.astro';
+import 'choices.js/public/assets/styles/choices.css';
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Layout title="Johnson CHAT">
+  <div
+    id="main"
+    class="w-full h-[100vh] flex justify-center items-center relative"
+  >
+    <div
+      class="w-[90%] rounded-xl shadow-lg bg-card py-8 box-border md:w-[550px] lg:py-12"
+    >
+      <h1
+        class="text-center font-mono text-white text-4xl italic font-extrabold"
+      >
+        BRUCE CHAT
+      </h1>
+      <input
+        class="w-[80%] mx-auto block mt-8 rounded-lg bg-transparent border-gray-700 border-2 text-white"
+        placeholder="YOUR NAME"
+        type="text"
+      />
+      <div class="w-[80%] mx-auto mt-4">
+        <select class="js-choice">
+          <option value="">ROOM 1</option>
+          <option value="">ROOM 2</option>
+          <option value="">ROOM 3</option>
+          <option value="">ROOM 4</option>
+        </select>
+      </div>
+      <button
+        class="w-[50%] text-center block mt-10 font-bold cursor-pointer rounded-full shadow-lg px-4 py-3 bg-white ml-auto mr-auto duration-300 active:bg-gray-400"
+      >
+        START CHAT
+      </button>
+    </div>
+  </div>
+</Layout>
+
+<style is:inline>
+  .choices__inner {
+    color: white; /* select顯示文字 */
+    background: transparent;
+    border: 2px solid var(--color-gray-700);
+    border-radius: var(--radius-lg);
+		overflow: hidden;
+  }
+  .choices__list--dropdown .choices__item {
+    color: black; /* 下拉選項文字 */
+    background: white;
+  }
+</style>
+
+<script>
+  import Choices from 'choices.js';
+  const element = document.querySelector('.js-choice');
+  if (element) {
+    new Choices(element, {
+      searchEnabled: true,
+    });
+  }
+</script>

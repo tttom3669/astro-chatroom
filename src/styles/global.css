@@ -1,0 +1,6 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+@theme {
+   --color-card: #1e1e26;
+   --color-dark: #14151a;
+}
