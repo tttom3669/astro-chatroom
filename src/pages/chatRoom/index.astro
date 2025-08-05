@@ -1,16 +1,13 @@
 ---
-import Layout from "../../layouts/Layout.astro"
-
-Layout
+import Layout from '../../layouts/Layout.astro';
 ---
 
 <Layout title="Johnson CHAT">
-  <!-- page 2 -->
   <div class="w-full h-[100vh] box-border pt-[10px]">
     <header
       class="w-full h-[56px] px-4 box-border flex justify-between items-center"
     >
-      <button class="text-white">
+      <button class="text-white" id="backButton">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           class="h-[40px] w-[40px]"
@@ -23,14 +20,15 @@ Layout
             clip-rule="evenodd"></path>
         </svg>
       </button>
-      <p class="text-white font-extrabold">ROOM 1</p>
+      <p class="text-white font-extrabold" id="roomName">roomName</p>
       <div class="h-[40px] w-[40px]"></div>
     </header>
 
     <div
+      id="chat-board"
       class="mt-[10px] box-border px-4 h-[calc(100vh-156px)] overflow-y-scroll"
     >
-      <div class="flex justify-start mb-4 items-end">
+      <!-- <div class="flex justify-start mb-4 items-end">
         <div>
           <p class="text-xs text-gray-700 mb-1">Bruce</p>
           <p
@@ -41,11 +39,11 @@ Layout
         </div>
 
         <p class="text-xs text-gray-700 ml-4">00:00</p>
-      </div>
+      </div> -->
 
       <!-- right side -->
 
-      <div class="flex justify-end mb-4 items-end">
+      <!-- <div class="flex justify-end mb-4 items-end">
         <p class="text-xs text-gray-700 mr-4">00:00</p>
 
         <div>
@@ -56,11 +54,11 @@ Layout
             嗨嗨嗨！
           </p>
         </div>
-      </div>
+      </div> -->
 
-      <div class="flex justify-center mb-4 items-center">
+      <!-- <div class="flex justify-center mb-4 items-center">
         <p class="text-gray-700 text-sm">bruce joined the room</p>
-      </div>
+      </div> -->
     </div>
 
     <div class="flex px-[20px] py-[20px]">
@@ -68,10 +66,11 @@ Layout
         type="text"
         class="bg-gray-700 w-full h-[40px] rounded-full box-border mr-4 text-white"
         name=""
-        id=""
+        id="message-input"
       />
       <button
         class="w-[50px] h-[40px] rounded-md flex justify-center items-center"
+        id="send-btn"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -87,3 +86,206 @@ Layout
     </div>
   </div>
 </Layout>
+
+<script>
+  import { io } from 'socket.io-client';
+
+  let chatSocket: any;
+  class ChatClient {
+    private socket: any;
+    private userName: string;
+    private roomName: string = 'ROOM_1';
+    private userId?: string;
+
+    constructor() {
+      const url = new URL(location.href);
+      const roomName = url.searchParams.get('room_name') || 'ROOM_1';
+      const userName = url.searchParams.get('user_name') || 'Guest';
+      const roomNameElement = document.getElementById(
+        'roomName'
+      ) as HTMLParagraphElement;
+      this.userName = userName;
+      this.roomName = roomName;
+
+      if (!userName || !roomName) {
+        window.location.href = '/';
+        return;
+      }
+      roomNameElement.textContent = roomName;
+
+      this.initSocket();
+      this.setupEventListeners();
+    }
+
+    private initSocket() {
+      this.socket = io('http://localhost:3001');
+
+      this.socket.on('connect', () => {
+        console.log('🎯 前端已連接 - Connected to backend server');
+        this.updateConnectionStatus(true);
+        this.joinRoom();
+      });
+
+      this.socket.on('chat', (msg: any) => {
+        console.log('💬 收到訊息:', msg);
+        console.log('chat 事件已註冊並觸發');
+        this.displayMessage(msg);
+      });
+
+      this.socket.on('userJoined', (message: string) => {
+        this.displaySystemMessage(message);
+      });
+
+      this.socket.on('userLeft', (message: string) => {
+        console.log('🚪 收到離開訊息:', message);
+        this.displaySystemMessage(message);
+      });
+
+      this.socket.on('disconnect', () => {
+        console.log('❌ 前端已斷開連接 - Disconnected from backend server');
+        this.updateConnectionStatus(false);
+      });
+
+      this.socket.on('userId', (id: string) => {
+        this.userId = id;
+        console.log('User ID:', this.userId);
+      });
+    }
+
+    private joinRoom() {
+      console.log('🚪 嘗試加入房間:', {
+        userName: this.userName,
+        roomName: this.roomName,
+      });
+      this.socket.emit('join', {
+        userName: this.userName,
+        roomName: this.roomName,
+      });
+    }
+
+    private setupEventListeners() {
+      const sendBtn = document.getElementById('send-btn');
+      const messageInput = document.getElementById(
+        'message-input'
+      ) as HTMLInputElement;
+
+      sendBtn?.addEventListener('click', () => {
+        this.sendMessage();
+      });
+
+      messageInput?.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          this.sendMessage();
+        }
+      });
+    }
+
+    private sendMessage() {
+      const messageInput = document.getElementById(
+        'message-input'
+      ) as HTMLInputElement;
+      const message = messageInput.value.trim();
+
+      if (message) {
+        console.log('送出訊息:', {
+          userId: this.socket.id,
+          message,
+          userName: this.userName,
+          roomName: this.roomName,
+        });
+        this.socket.emit('chat', {
+          userId: this.socket.id,
+          message,
+          userName: this.userName,
+          roomName: this.roomName,
+        });
+        messageInput.value = '';
+      }
+    }
+
+    private displayMessage(msg: any) {
+      const container = document.getElementById('chat-board') as HTMLDivElement;
+      const messageDiv = document.createElement('div');
+      let isCurrentUser = msg.userId === this.userId; // 判斷是否為當前用戶發送的消息
+      const messageClass = isCurrentUser
+        ? 'flex justify-end mb-4 items-end'
+        : 'flex justify-start mb-4 items-end';
+      messageDiv.className = messageClass;
+      const date = new Date(msg.timestamp);
+      const timestamp = `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+
+      if (isCurrentUser) {
+        messageDiv.innerHTML = `
+        <p class="text-xs text-gray-700 mr-4">${timestamp}</p>
+        <div>
+          <p class="text-xs text-white mb-1 text-right">${msg.userName}</p>
+          <p
+            class="mx-w-[50%] break-all bg-white px-4 py-2 rounded-bl-full rounded-br-full rounded-tl-full"
+          >
+            ${msg.message}
+          </p>
+        </div>
+      `;
+      } else {
+        messageDiv.innerHTML = `
+        <div>
+          <p class="text-xs text-gray-700 mb-1">${msg.userName}</p>
+          <p
+            class="mx-w-[50%] break-all bg-gray-800 px-4 py-2 rounded-tr-full rounded-br-full rounded-tl-full text-white"
+          >
+              ${msg.message}
+          </p>
+        </div>
+        <p class="text-xs text-gray-700 ml-4">${timestamp}</p>
+      `;
+      }
+
+      container?.appendChild(messageDiv);
+      container.scrollTop = container.scrollHeight; // 滾動到最新消息
+    }
+
+    private displaySystemMessage(message: string) {
+      const container = document.getElementById('chat-board');
+      const messageDiv = document.createElement('div');
+
+      messageDiv.innerHTML = `
+        <div class="flex justify-center mb-4 items-center">
+          <p class="text-gray-700 text-sm">${message}</p>
+        </div>
+      `;
+
+      container?.appendChild(messageDiv);
+      if (container) {
+        container.scrollTop = container.scrollHeight; // 滾動到最新消息
+      }
+    }
+
+    private updateConnectionStatus(connected: boolean) {
+      const container = document.getElementById('chat-board');
+      const messageDiv = document.createElement('div');
+      if (!connected) {
+        messageDiv.innerHTML = `
+        <div class="flex justify-center mb-4 items-center">
+          <p class="text-gray-700 text-sm">已斷開連接</p>
+        </div>
+      `;
+        container?.appendChild(messageDiv);
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    chatSocket = new ChatClient();
+  });
+
+  const backButton = document.getElementById('backButton');
+  backButton?.addEventListener('click', () => {
+    window.history.back();
+  });
+
+  const sendBtn = document.getElementById('send-btn') as HTMLButtonElement;
+
+  sendBtn.addEventListener('click', () => {
+    chatSocket.sendMessage();
+  });
+</script>

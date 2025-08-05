@@ -14,23 +14,25 @@ import 'choices.js/public/assets/styles/choices.css';
       <h1
         class="text-center font-mono text-white text-4xl italic font-extrabold"
       >
-        BRUCE CHAT
+        Johnson CHAT
       </h1>
       <input
         class="w-[80%] mx-auto block mt-8 rounded-lg bg-transparent border-gray-700 border-2 text-white"
         placeholder="YOUR NAME"
         type="text"
+        id="nameInput"
       />
       <div class="w-[80%] mx-auto mt-4">
-        <select class="js-choice">
-          <option value="">ROOM 1</option>
-          <option value="">ROOM 2</option>
-          <option value="">ROOM 3</option>
-          <option value="">ROOM 4</option>
+        <select class="js-choice" id="roomSelect">
+          <option value="ROOM1">ROOM 1</option>
+          <option value="ROOM2">ROOM 2</option>
+          <option value="ROOM3">ROOM 3</option>
+          <option value="ROOM4">ROOM 4</option>
         </select>
       </div>
       <button
         class="w-[50%] text-center block mt-10 font-bold cursor-pointer rounded-full shadow-lg px-4 py-3 bg-white ml-auto mr-auto duration-300 active:bg-gray-400"
+        id="startChatButton"
       >
         START CHAT
       </button>
@@ -56,8 +58,23 @@ import 'choices.js/public/assets/styles/choices.css';
   import Choices from 'choices.js';
   const element = document.querySelector('.js-choice');
   if (element) {
-    new Choices(element, {
-      searchEnabled: true,
-    });
+    new Choices(element);
   }
+
+  const startChatButton = document.getElementById('startChatButton') as HTMLButtonElement;
+  const nameInput = document.getElementById('nameInput') as HTMLInputElement;
+  const roomSelect = document.getElementById('roomSelect') as HTMLSelectElement;
+  roomSelect.value = 'ROOM1'; // 預設選擇第一個房間
+
+ startChatButton.addEventListener('click',()=>{
+   const userName = nameInput.value.trim();
+   const roomName = roomSelect.value;
+   console.log(`User Name: ${userName}, Room Name: ${roomName}`);
+   if (!userName) {
+     alert('請輸入您的名字');
+     return;
+   }
+   location.href = `/chatRoom?user_name=${userName}&room_name=${roomName}`;
+ })
+
 </script>
